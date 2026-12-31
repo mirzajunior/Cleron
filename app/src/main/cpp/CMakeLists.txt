@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(ggufstudio LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+# Optional: jika folder third_party/stable-diffusion.cpp sudah di-clone, aktifkan build native penuh
+set(SD_CPP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/stable-diffusion.cpp")
+if (EXISTS "${SD_CPP_DIR}/CMakeLists.txt")
+    message(STATUS "Building WITH real stable-diffusion.cpp engine")
+    set(SD_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SD_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${SD_CPP_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/sd_cpp_build")
+    add_library(gguf_jni SHARED gguf_jni.cpp)
+    target_compile_definitions(gguf_jni PRIVATE HAS_SD_CPP=1)
+    target_include_directories(gguf_jni PRIVATE "${SD_CPP_DIR}")
+    target_link_libraries(gguf_jni PRIVATE stable-diffusion android log)
+else()
+    message(WARNING "stable-diffusion.cpp not found in third_party/. Building safe stub bridge.")
+    add_library(gguf_jni SHARED gguf_jni.cpp)
+    target_link_libraries(gguf_jni PRIVATE android log)
+endif()
